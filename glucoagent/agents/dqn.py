@@ -68,7 +68,7 @@ class DQN_agent:
     
     def select_action(self, state): 
         sample = random.random()
-        self.epsilon = self.initvalues.epsilonmin + (self.initvalues.epsilon - self.initvalues.epsilonmin) * math.exp(-1. * self.stepsdone / self.initvalues.epsilondecaysteps)
+        self.epsilon = self.initvalues.epsilonmin + (self.initvalues.epsilon - self.initvalues.epsilonmin) * math.exp(-1.0 * self.stepsdone / self.initvalues.epsilondecaysteps)
         self.stepsdone += 1
         #epsilon greedy
         if sample > self.epsilon:
@@ -77,10 +77,44 @@ class DQN_agent:
                 return self.policy_net(state).max(1).indices.item()
         else:
             return random.randrange(self.n_actions)
+        
     def optimize_model(self): 
         if len(self.memory) < max(self.initvalues.batch_size, self.initvalues.minreplaysize):
-            return
+            return None
+        
         transitions = self.memory.sample(self.initvalues.batch_size)
         batch = Transition(*zip(*transitions))
+        states= torch.as_tensor(np.asarray(batch.state),device=self.device,dtype=torch.float32)
+        actions= torch.as_tensor(batch.action,device=self.device,dtype=torch.long)
+        rewards= torch.as_tensor(batch.reward,device=self.device,dtype=torch.float32)
+        next_states= torch.as_tensor(np.asarray(batch.next_state),device=self.device,dtype=torch.float32)
+        terminated= torch.as_tensor(batch.terminated,device=self.device,dtype=torch.float32)
+
+        current_qvalues = self.policy_net(states).gather(1, actions.unsqueeze(1)).squeeze(1)
+        with torch.no_grad():
+            nextqval= self.target_net(next_states).max(1).values
+            targetqval= rewards + (self.initvalues.gamma * nextqval * (1-terminated))
+        
+        loss= F.smooth_l1_loss(current_qvalues, targetqval)
+        self.optimizer.zero_grad()
+        loss.backward()
+        torch.nn.utils.clip_grad_value_(self.policy_net.parameters(), self.initvalues.maxgradient)
+        self.optimizer.step()
+
+        self.updatecount+=1
+        if self.updatecount % self.initvalues.targetupdate==0:
+            self.target_net.load_state_dict(self.policy_net.state_dict())
+        return loss.item()
+
+    def savemodel(self,file_path): 
+        torch.save(self.policy_net.state_dict(), file_path)
+
+    def loadmodel(self, file_path): 
+        self.policy_net.load_state_dict(torch.load(file_path))
+        self.target_net.load_state_dict(self.policy_net.state_dict())
+
+
+
+
 
 
