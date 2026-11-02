@@ -5,7 +5,7 @@ import torch.nn as nn
 import torch.optim as optim
 import torch.nn.functional as F
 from collections import deque,namedtuple
-from dataclasses import dataclass
+import math
 
 class DQN: 
     def __init__(self):
@@ -19,6 +19,8 @@ class DQN:
         self.minreplaysize= 1000
         self.targetupdate= 10000
         self.epsilondecaysteps= 100000
+
+# reference: https://docs.pytorch.org/tutorials/intermediate/reinforcement_q_learning.html
 
 class QNetwork(nn.Module):
     def __init__(self, n_inputs, n_actions, hidden=128):
@@ -64,3 +66,21 @@ class DQN_agent:
         self.stepsdone=0
         self.updatecount=0
     
+    def select_action(self, state): 
+        sample = random.random()
+        self.epsilon = self.initvalues.epsilonmin + (self.initvalues.epsilon - self.initvalues.epsilonmin) * math.exp(-1. * self.stepsdone / self.initvalues.epsilondecaysteps)
+        self.stepsdone += 1
+        #epsilon greedy
+        if sample > self.epsilon:
+            state= torch.as_tensor(state, device=self.device, dtype= torch.float32).unsqueeze(0)
+            with torch.no_grad():
+                return self.policy_net(state).max(1).indices.item()
+        else:
+            return random.randrange(self.n_actions)
+    def optimize_model(self): 
+        if len(self.memory) < max(self.initvalues.batch_size, self.initvalues.minreplaysize):
+            return
+        transitions = self.memory.sample(self.initvalues.batch_size)
+        batch = Transition(*zip(*transitions))
+
+
