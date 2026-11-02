@@ -1,11 +1,13 @@
 import numpy as np
 
 from glucoagent.meal.meals import MIN_CARBS, MINUTES_PER_DAY
+from glucoagent.patients.behavior import Behavior
 
 
 class DayPlanner:
     def __init__(self, persona):
         self.persona = persona
+        self.behavior = Behavior(persona)
 
     def _time_sd(self, meal):
         """Returns the meal time standard deviation in minutes. A person with higher
@@ -45,12 +47,15 @@ class DayPlanner:
 
                 time = day * MINUTES_PER_DAY + int(round(meal.time_h * 60 + rng.normal(0, self._time_sd(meal))))
                 carbs = max(MIN_CARBS, int(round(rng.normal(meal.carbs, meal.carbs_sd))))
+                forgot = self.behavior.forgets(rng=rng)
+                carb_estimate = self.behavior.estimate_carbs(carbs, rng)
 
                 if start_min <= time and time < end_min: 
                     meals.append({
                         "time": time,
                         "name": meal.name,
                         "carbs": carbs,
+                        "announced": 0 if forgot else carb_estimate,
                     })
 
         meals.sort(key=lambda e: e["time"])

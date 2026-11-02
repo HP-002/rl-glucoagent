@@ -38,6 +38,7 @@ def make_meals(rng, start_min, n_days):
                     "time": time,
                     "name": name,
                     "carbs": carbs,
+                    "announced": carbs,
                 })
 
     meals.sort(key=lambda e: e["time"])

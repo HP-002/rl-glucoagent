@@ -17,4 +17,5 @@ class Persona:
     type: str               # "student", "office worker", etc.
     meals: list[Meal]       # list of Meals
     regularness: float=0.8  # how regular the schedule is
+    carb_skill: float=0.8   # how accurate carb counting is
 
