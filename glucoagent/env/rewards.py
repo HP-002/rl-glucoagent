@@ -47,7 +47,7 @@ def compute_reward(bg):
     """
     reward = 1 - (risk(bg) / 100)
 
-    if is_terminal:
-        reward -= TERMINAL_PENALTY
+    if is_terminal(bg):
+        reward += TERMINAL_PENALTY
 
     return reward
