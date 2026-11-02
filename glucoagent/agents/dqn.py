@@ -46,4 +46,21 @@ class ReplayMemory:
     def __len__(self):
         return len(self.memory)
 
-
+class DQN_agent: 
+    def __init__(self, n_inputs, n_actions):
+        self.initvalues= DQN()
+        self.device = torch.device(
+                    "cuda" if torch.cuda.is_available() else
+                    "mps" if torch.backends.mps.is_available() else
+                    "cpu")
+        self.policy_net= QNetwork(n_inputs,n_actions).to(self.device)
+        self.target_net= QNetwork(n_inputs,n_actions).to(self.device)
+        self.target_net.load_state_dict(self.policy_net.state_dict())
+        self.target_net.eval()
+        self.optimizer= optim.Adam(self.policy_net.parameters(), lr=self.initvalues.alpha)
+        self.memory= ReplayMemory(self.initvalues.buffersize)
+        self.n_actions=n_actions
+        self.epsilon= self.initvalues.epsilon
+        self.stepsdone=0
+        self.updatecount=0
+    
