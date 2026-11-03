@@ -1,0 +1,108 @@
+"""
+Policy Evaluation
+
+Runs a policy on the virtual patients and reports how well it kept the blood
+glucose in range.
+"""
+
+import numpy as np
+
+from glucoagent.body.params import list_patients
+from glucoagent.controllers.basal_bolus import BasalBolus
+from glucoagent.env.patient_env import PatientEnv
+
+EPISODE_LENGTH = 1                
+SEED = 42                 
+ACTION_MODE = "continuous" # Can be "discrete" or "continuous"
+
+RANGE_LOW = 70.0         
+RANGE_HIGH = 180.0
+
+
+def evaluate(policy, patient_name, action_mode=ACTION_MODE, n_days=EPISODE_LENGTH, seed=SEED):
+    """Runs one episode of a policy on one patient
+
+    Args:
+        policy: Policy that picks the actions.
+        patient_name: virtual patient from data
+        action_mode: Action space of the environment.
+        n_days: Length of the episode in days
+        seed: Fixed seed for body and CGM device 
+
+    Returns:
+        Dictionary with the percent of time in range, below range and above
+        range, the mean glucose, the total insulin, if the episode ended
+        early and the glucose, doses and announced carbs of every step.
+    """
+    env = PatientEnv(patient_name, action_mode=action_mode, n_days=n_days, body_seed=seed, cgm_seed=seed)
+    policy.reset()
+    obs, info = env.reset()
+
+    minutes = []
+    bg = []
+    doses = []
+    carbs = []
+    insulin = 0.0
+    terminated = False
+    truncated = False
+    while not (terminated or truncated):
+        action = policy.act(obs, info)
+        obs, reward, terminated, truncated, info = env.step(action)
+        minutes.append(info["sim_minute"])
+        bg.append(info["bg"])
+        doses.append(info["dose_u"])
+        carbs.append(info["carbs_announced_g"])
+        insulin += info["dose_u"]
+
+    bg = np.array(bg)
+    return {
+        "in_range": 100 * np.mean((bg >= RANGE_LOW) & (bg <= RANGE_HIGH)),
+        "below": 100 * np.mean(bg < RANGE_LOW),
+        "above": 100 * np.mean(bg > RANGE_HIGH),
+        "mean_bg": bg.mean(),
+        "insulin_u": insulin,
+        "terminated": terminated,
+        "trace": {"minutes": minutes, "bg": bg, "doses": doses, "carbs": carbs},
+    }
+
+
+def main():
+    policy = BasalBolus(ACTION_MODE)
+    results = []
+
+    print(
+        f"{'patient':<16}"
+        f"{'in range %':>12}"
+        f"{'below %':>10}"
+        f"{'above %':>10}"
+        f"{'mean bg':>10}"
+        f"{'early end':>11}"
+    )
+
+    for name in list_patients():
+        r = evaluate(policy, name)
+        results.append(r)
+
+        print(
+            f"{name:<16}"
+            f"{r['in_range']:12.1f}"
+            f"{r['below']:10.1f}"
+            f"{r['above']:10.1f}"
+            f"{r['mean_bg']:10.1f}"
+            f"{str(r['terminated']):>11}"
+        )
+    avg_in_range = np.mean([r["in_range"] for r in results])
+    avg_below = np.mean([r["below"] for r in results])
+    avg_above = np.mean([r["above"] for r in results])
+    avg_mean_bg = np.mean([r["mean_bg"] for r in results])
+
+    print(
+        f"{'average':<16}"
+        f"{avg_in_range:12.1f}"
+        f"{avg_below:10.1f}"
+        f"{avg_above:10.1f}"
+        f"{avg_mean_bg:10.1f}"
+    )
+
+if __name__ == "__main__":
+    main()
