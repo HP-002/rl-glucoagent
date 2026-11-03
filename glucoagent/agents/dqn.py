@@ -70,7 +70,7 @@ class DQN_agent:
     
     def select_action(self, state): 
         sample = random.random()
-        self.epsilon = self.initvalues.epsilonmin + (self.initvalues.epsilon - self.initvalues.epsilonmin) * math.exp(-1. * self.stepsdone / self.initvalues.epsilondecaysteps)
+        self.epsilon = self.initvalues.epsilonmin + (self.initvalues.epsilon - self.initvalues.epsilonmin) * math.exp(-1.0 * self.stepsdone / self.initvalues.epsilondecaysteps)
         self.stepsdone += 1
         #epsilon greedy
         if sample > self.epsilon:
@@ -79,9 +79,11 @@ class DQN_agent:
                 return self.policy_net(state).max(1).indices.item()
         else:
             return random.randrange(self.n_actions)
+        
     def optimize_model(self): 
         if len(self.memory) < max(self.initvalues.batch_size, self.initvalues.minreplaysize):
-            return
+            return None
+        
         transitions = self.memory.sample(self.initvalues.batch_size)
         batch = Transition(*zip(*transitions))
         states= torch.as_tensor(np.asarray(batch.state),device=self.device,dtype=torch.float32)
