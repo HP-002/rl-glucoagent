@@ -11,38 +11,34 @@ import numpy as np
 from glucoagent.controllers.base import Policy
 from glucoagent.env.actions import DOSE_LEVELS, basal_step
 
-CORRECTION_THRESHOLD = 150.0   # Only correct when cgm is above this threshold 
+CORRECTION_THRESHOLD = 150.0   # Only correct when cgm is above this threshold
 GLUCOSE_TARGET = 140.0         # Correction brings glucose down to this
 
-'''Gives basal insulin every step, and a meal bolus when carbs are announced'''
-class BasalBolus(Policy):    
-    def __init__(self, mode="continuous"):
-        """Basal-Bolus Controller
 
-        Args:
-            mode: Action type. Can be "discrete" or "continuous"
-        """
+class BasalBolus(Policy):
+    """Gives basal insulin every step, and a meal bolus when carbs are announced"""
+
+    def __init__(self, mode="continuous"):
         self.mode = mode
 
     def get_units(self, info):
-        """Insulin units to deliver over the next step.
+        """Insulin units to deliver over the next step
 
         Args:
             info: info dict from the environment
 
         Returns:
-            units: basal, plus a bolus if a meal is announced.
+            units: basal, plus a bolus if a meal is announced
         """
-        therapy = info["therapy"]
-        units = basal_step(therapy.basal_u_per_h)
+        units = basal_step(info["basal_u_per_h"])
 
         carbs = info["carbs_announced_g"]
         if carbs > 0:
-            units += carbs / therapy.cr
+            units += carbs / info["cr"]
 
             cgm = info["cgm"]
             if cgm > CORRECTION_THRESHOLD:
-                units += (cgm - GLUCOSE_TARGET) / therapy.cf
+                units += (cgm - GLUCOSE_TARGET) / info["cf"]
 
         return units
 
@@ -51,7 +47,7 @@ class BasalBolus(Policy):
 
     def get_discrete_action(self, info):
         """Picks the dose level closest to the units needed"""
-        basal_step_u = basal_step(info["therapy"].basal_u_per_h)
+        basal_step_u = basal_step(info["basal_u_per_h"])
         multiple = self.get_units(info) / basal_step_u
         return int(np.argmin(np.abs(DOSE_LEVELS - multiple)))
 
@@ -61,4 +57,3 @@ class BasalBolus(Policy):
         if self.mode == "discrete":
             return self.get_discrete_action(info)
         raise ValueError(f"Unknown mode for action: {self.mode}")
-    
