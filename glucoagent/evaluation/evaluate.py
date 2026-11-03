@@ -2,8 +2,7 @@
 Policy Evaluation
 
 Runs a policy on the virtual patients and reports how well it kept the blood
-glucose in range. Any policy can be used so that the basal-bolus baseline and
-the agents are tested the same way
+glucose in range.
 """
 
 import numpy as np
@@ -32,21 +31,27 @@ def evaluate(policy, patient_name, action_mode=ACTION_MODE, n_days=EPISODE_LENGT
 
     Returns:
         Dictionary with the percent of time in range, below range and above
-        range, the mean glucose, the total insulin and if the episode
-        ended early
+        range, the mean glucose, the total insulin, if the episode ended
+        early and the glucose, doses and announced carbs of every step.
     """
-    env = PatientEnv(patient_name, action_mode=action_mode, n_days=EPISODE_LENGTH, body_seed=seed, cgm_seed=seed)
+    env = PatientEnv(patient_name, action_mode=action_mode, n_days=n_days, body_seed=seed, cgm_seed=seed)
     policy.reset()
     obs, info = env.reset()
 
+    minutes = []
     bg = []
+    doses = []
+    carbs = []
     insulin = 0.0
     terminated = False
     truncated = False
     while not (terminated or truncated):
         action = policy.act(obs, info)
         obs, reward, terminated, truncated, info = env.step(action)
+        minutes.append(info["sim_minute"])
         bg.append(info["bg"])
+        doses.append(info["dose_u"])
+        carbs.append(info["carbs_announced_g"])
         insulin += info["dose_u"]
 
     bg = np.array(bg)
@@ -57,6 +62,7 @@ def evaluate(policy, patient_name, action_mode=ACTION_MODE, n_days=EPISODE_LENGT
         "mean_bg": bg.mean(),
         "insulin_u": insulin,
         "terminated": terminated,
+        "trace": {"minutes": minutes, "bg": bg, "doses": doses, "carbs": carbs},
     }
 
 
