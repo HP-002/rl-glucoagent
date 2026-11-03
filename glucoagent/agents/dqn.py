@@ -6,6 +6,8 @@ import torch.optim as optim
 import torch.nn.functional as F
 from collections import deque,namedtuple
 import math
+import matplotlib.pyplot as plt
+from glucoagent.env.patient_env import PatientEnv
 
 class DQN: 
     def __init__(self):
@@ -113,6 +115,65 @@ class DQN_agent:
         self.policy_net.load_state_dict(torch.load(file_path))
         self.target_net.load_state_dict(self.policy_net.state_dict())
 
+
+def trainepisode(env, agent):
+    state, info= env.reset()
+    state= np.asarray(state, dtype=np.float32) 
+    cumrew= 0
+    losses=[]
+    terminated, truncated= False, False
+    while not (terminated or truncated): 
+        action= agent.select_action(state)
+        next_state, reward, terminated, truncated, info=env.step(action)
+        next_state= np.asarray(next_state, dtype=np.float32)
+        agent.memory.push(state.copy(), action, next_state.copy(),float(reward), bool(terminated))
+        loss= agent.optimize_model()
+        if loss is not None: 
+            losses.append(loss)
+        state=next_state
+        cumrew+=reward
+        return cumrew, np.mean(losses) if len(losses)>0 else 0.0
+
+def train_agent(agent, numep= 10): 
+    losses=[]
+    rew=[]
+    epsilon=[]
+    for i in range(numep): 
+        patient= ["adult#001", "adult#002", "adult#003"][i%3]
+        env= PatientEnv(patient_name=patient, action_mode="discrete")
+        reward, loss= trainepisode(env, agent)
+        losses.append(loss)
+        rew.append(reward)
+        epsilon.append(agent.epsilon)
+        print("Episode: ", i +1, "Reward: ", reward, "Loss: ", loss, "epsilon: ", agent.epsilon)
+        return rew, losses, epsilon
+    
+def plotgraph(rew, losses, epsilon): 
+    fig, ax= plt.subplots(1,3,figsize=(5,3))
+    ax[0].plot(rew)
+    ax[0].set(title= "reward", xlabel= "episode", ylabel= "reward")
+    ax[1].plot(losses)
+    ax[1].set(title= "loss", xlabel= "episode", ylabel= "loss")
+    ax[2].plot(epsilon)
+    ax[2].set(title= "epsilon", xlabel= "episode", ylabel= "epsilon")
+    plt.tight_layout()
+    plt.show()
+
+
+def main(): 
+    env= PatientEnv(patient_name="adult#001", action_mode="discrete")
+    ag= DQN_agent(n_inputs=env.observation_space.shape[0], n_actions=env.action_space.n)
+    env.close()
+    rew, losses, epsilon= train_agent(ag, 10)
+    plotgraph(rew, losses, epsilon)
+
+if __name__ == "__main__": 
+    main()
+
+
+
+
+    
 
 
 
