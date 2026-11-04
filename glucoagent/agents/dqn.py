@@ -132,7 +132,7 @@ def trainepisode(env, agent):
             losses.append(loss)
         state=next_state
         cumrew+=reward
-        return cumrew, np.mean(losses) if len(losses)>0 else 0.0
+    return cumrew, np.mean(losses) if len(losses)>0 else 0.0
 
 def train_agent(agent, numep= 10): 
     losses=[]
@@ -146,8 +146,8 @@ def train_agent(agent, numep= 10):
         rew.append(reward)
         epsilon.append(agent.epsilon)
         print("Episode: ", i +1, "Reward: ", reward, "Loss: ", loss, "epsilon: ", agent.epsilon)
-        return rew, losses, epsilon
-    
+    return rew, losses, epsilon
+
 def plotgraph(rew, losses, epsilon): 
     fig, ax= plt.subplots(1,3,figsize=(5,3))
     ax[0].plot(rew)

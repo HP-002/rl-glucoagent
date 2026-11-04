@@ -66,3 +66,21 @@ def plot_time_in_range(results, title=None, colors=COLORS):
         ax.set_title(title)
     fig.tight_layout()
     return fig
+
+
+def plot_training_curves(rewards, losses, epsilons, title=None, colors=COLORS):
+    fig, axes = plt.subplots(1, 3, figsize=(11, 3.2))
+
+    axes[0].plot(rewards, color=colors["bg"])
+    axes[0].set(title="Reward per episode", xlabel="Episode", ylabel="Total reward")
+
+    axes[1].plot(losses, color=colors["bg"])
+    axes[1].set(title="Loss per episode", xlabel="Episode", ylabel="Mean loss")
+
+    axes[2].plot(epsilons, color=colors["bg"])
+    axes[2].set(title="Exploration rate", xlabel="Episode", ylabel="Epsilon")
+
+    if title is not None:
+        fig.suptitle(title)
+    fig.tight_layout()
+    return fig
