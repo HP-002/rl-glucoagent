@@ -93,6 +93,16 @@ class DQN:
         else:
             return int(self.rng.integers(self.n_actions))
 
+    def reset(self):
+            """Does nothing. Requirement for Policy class."""
+            pass
+    
+    def act(self, obs, info=None):
+        """Returns the Greedy action."""
+        state = torch.as_tensor(np.asarray(obs), device=self.device, dtype=torch.float32).unsqueeze(0)
+        with torch.no_grad():
+            return self.policy_net(state).max(1).indices.item()
+
     def _get_batch(self):
         """Samples a batch from memory and returns it as tensors on the device."""
         batch = Transition(*zip(*self.memory.sample(self.batch_size)))
