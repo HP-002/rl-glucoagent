@@ -1,4 +1,3 @@
-import random
 import numpy as np
 import torch
 import torch.optim as optim
@@ -10,21 +9,34 @@ from glucoagent.buffer.replay_buffer import Transition, ReplayMemory
 # reference: https://docs.pytorch.org/tutorials/intermediate/reinforcement_q_learning.html
 
 class DQN:
-    def __init__(self, 
-                 n_inputs, 
-                 n_actions):
+    def __init__(self,
+                 n_inputs,
+                 n_actions,
+                 hidden_layers=(128, 128),
+                 gamma=0.99,
+                 epsilon_initial=1.0,
+                 epsilon_min=0.05,
+                 alpha=0.0001,
+                 buffer_size=100000,
+                 batch_size=64,
+                 max_gradient=10.0,
+                 min_replay_size=1000,
+                 target_update=10000,
+                 epsilon_decay_steps=100000,
+                 optimizer="adam",
+                 loss="huber",
+                 seed=42):
         # Hyperparameters
-        # TODO: Allow taking hyperparameters in the init function
-        self.gamma= 0.99
-        self.epsilon_initial= 1.0
-        self.epsilon_min= 0.05
-        self.alpha= 0.0001
-        self.buffer_size= 100000
-        self.batch_size= 64
-        self.max_gradient= 10.0
-        self.min_replay_size= 1000
-        self.target_update= 10000
-        self.epsilon_decay_steps= 100000
+        self.gamma= gamma
+        self.epsilon_initial= epsilon_initial
+        self.epsilon_min= epsilon_min
+        self.alpha= alpha
+        self.buffer_size= buffer_size
+        self.batch_size= batch_size
+        self.max_gradient= max_gradient
+        self.min_replay_size= min_replay_size
+        self.target_update= target_update
+        self.epsilon_decay_steps= epsilon_decay_steps
 
         # Device
         self.device = torch.device(
@@ -33,17 +45,30 @@ class DQN:
                     "cpu")
 
         # Networks
-        # TODO: Take the layers as tuple in init function, in_features and out_features comes from the environment so take in init
-        self.policy_net= QNetwork(n_inputs,n_actions).to(self.device)
-        self.target_net= QNetwork(n_inputs,n_actions).to(self.device)
+        self.policy_net= QNetwork(n_inputs,n_actions,hidden_layers).to(self.device)
+        self.target_net= QNetwork(n_inputs,n_actions,hidden_layers).to(self.device)
         self.target_net.load_state_dict(self.policy_net.state_dict())
         self.target_net.eval()
 
-        # TODO: Add option for "adam" or "sgd". Adam by default.
-        self.optimizer= optim.Adam(self.policy_net.parameters(), lr=self.alpha)
+        # Optimizer
+        if optimizer == "sgd":
+            self.optimizer= optim.SGD(self.policy_net.parameters(), lr=self.alpha)
+        elif optimizer == "adam":
+            self.optimizer= optim.Adam(self.policy_net.parameters(), lr=self.alpha)
+        else:
+            raise ValueError(f"optimizer must be 'adam' or 'sgd': {optimizer}")
 
-        # TODO: Add loss with options "l1", "mse", and "huber"
+        # Loss
+        if loss == "l1":
+            self.loss_fn= F.l1_loss
+        elif loss == "mse":
+            self.loss_fn= F.mse_loss
+        elif loss == "huber":
+            self.loss_fn= F.smooth_l1_loss
+        else:
+            raise ValueError(f"loss must be 'l1', 'mse', or 'huber': {loss}")
 
+        # Experience Memory
         self.memory= ReplayMemory(self.buffer_size)
 
         self.n_actions=n_actions
@@ -52,7 +77,7 @@ class DQN:
         self.steps_done=0
         self.update_count=0
 
-        self.seed = 42
+        self.seed = seed
         self.rng = np.random.default_rng(seed=self.seed)
 
     def select_action(self, state):
@@ -64,7 +89,7 @@ class DQN:
             with torch.no_grad():
                 return self.policy_net(state).max(1).indices.item()
         else:
-            return random.randrange(self.n_actions) # TODO: Replace with rng
+            return int(self.rng.integers(self.n_actions))
 
     def optimize_model(self):
         if len(self.memory) < max(self.batch_size, self.min_replay_size):
@@ -83,7 +108,7 @@ class DQN:
             nextqval= self.target_net(next_states).max(1).values
             targetqval= rewards + (self.gamma * nextqval * (1-terminated))
 
-        loss= F.smooth_l1_loss(current_qvalues, targetqval) # 
+        loss= self.loss_fn(current_qvalues, targetqval)
         self.optimizer.zero_grad()
         loss.backward()
         torch.nn.utils.clip_grad_value_(self.policy_net.parameters(), self.max_gradient)
