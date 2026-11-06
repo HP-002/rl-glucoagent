@@ -25,7 +25,8 @@ class DQN:
                  epsilon_decay_steps=100000,
                  optimizer="adam",
                  loss="huber",
-                 seed=42):
+                 agent_seed=42,
+                 buffer_seed=42):
         # Hyperparameters
         self.gamma= gamma
         self.epsilon_initial= epsilon_initial
@@ -69,7 +70,8 @@ class DQN:
             raise ValueError(f"loss must be 'l1', 'mse', or 'huber': {loss}")
 
         # Experience Memory
-        self.memory= ReplayMemory(self.buffer_size)
+        self.buffer_seed = buffer_seed
+        self.memory= ReplayMemory(self.buffer_size, buffer_seed)
 
         self.n_actions=n_actions
 
@@ -77,8 +79,8 @@ class DQN:
         self.steps_done=0
         self.update_count=0
 
-        self.seed = seed
-        self.rng = np.random.default_rng(seed=self.seed)
+        self.agent_seed = agent_seed
+        self.rng = np.random.default_rng(seed=self.agent_seed)
 
     def select_action(self, state):
         self.epsilon = self.epsilon_min + (self.epsilon_initial - self.epsilon_min) * math.exp(-1.0 * self.steps_done / self.epsilon_decay_steps)
@@ -91,24 +93,35 @@ class DQN:
         else:
             return int(self.rng.integers(self.n_actions))
 
+    def _get_batch(self):
+        """Samples a batch from memory and returns it as tensors on the device."""
+        batch = Transition(*zip(*self.memory.sample(self.batch_size)))
+        states = torch.as_tensor(np.asarray(batch.state), device=self.device, dtype=torch.float32)
+        actions = torch.as_tensor(np.asarray(batch.action), device=self.device, dtype=torch.long)
+        next_states = torch.as_tensor(np.asarray(batch.next_state), device=self.device, dtype=torch.float32)
+        rewards = torch.as_tensor(np.asarray(batch.reward), device=self.device, dtype=torch.float32)
+        terminated = torch.as_tensor(np.asarray(batch.terminated), device=self.device, dtype=torch.float32)
+        return states, actions, next_states, rewards, terminated
+
     def optimize_model(self):
+        """Runs one gradient step on a sampled batch. Returns the loss or None if cannot optimize."""
         if len(self.memory) < max(self.batch_size, self.min_replay_size):
             return None
 
-        transitions = self.memory.sample(self.batch_size)
-        batch = Transition(*zip(*transitions))
-        states= torch.as_tensor(np.asarray(batch.state),device=self.device,dtype=torch.float32)
-        actions= torch.as_tensor(batch.action,device=self.device,dtype=torch.long)
-        rewards= torch.as_tensor(batch.reward,device=self.device,dtype=torch.float32)
-        next_states= torch.as_tensor(np.asarray(batch.next_state),device=self.device,dtype=torch.float32)
-        terminated= torch.as_tensor(batch.terminated,device=self.device,dtype=torch.float32)
+        # Sample a batch of transitions
+        states, actions, next_states, rewards, terminated = self._get_batch()
 
-        current_qvalues = self.policy_net(states).gather(1, actions.unsqueeze(1)).squeeze(1)
+        # Q(s, a) for the actions that were actually taken
+        q_values = self.policy_net(states).gather(1, actions.unsqueeze(1)).squeeze(1)
+
         with torch.no_grad():
-            nextqval= self.target_net(next_states).max(1).values
-            targetqval= rewards + (self.gamma * nextqval * (1-terminated))
+            next_q_values = self.target_net(next_states).max(1).values
+            target_q_values = rewards + self.gamma * next_q_values * (1 - terminated)
 
-        loss= self.loss_fn(current_qvalues, targetqval)
+        # Calculate loss
+        loss = self.loss_fn(q_values, target_q_values)
+
+        # Optimize model
         self.optimizer.zero_grad()
         loss.backward()
         torch.nn.utils.clip_grad_value_(self.policy_net.parameters(), self.max_gradient)
@@ -117,11 +130,12 @@ class DQN:
         self.update_count+=1
         if self.update_count % self.target_update==0:
             self.target_net.load_state_dict(self.policy_net.state_dict())
+
         return loss.item()
 
     def savemodel(self,file_path):
         torch.save(self.policy_net.state_dict(), file_path)
 
     def loadmodel(self, file_path):
-        self.policy_net.load_state_dict(torch.load(file_path))
+        self.policy_net.load_state_dict(torch.load(file_path, map_location=self.device))
         self.target_net.load_state_dict(self.policy_net.state_dict())

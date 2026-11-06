@@ -17,7 +17,8 @@ class ReplayMemory:
     
     def sample(self, batch_size):
         """Randomly samples `batch_size` items from memory."""
-        return self.rng.sample(self.memory, batch_size)
+        idx = self.rng.choice(len(self.memory), batch_size, replace=False)
+        return [self.memory[i] for i in idx]
     
     def __len__(self):
         """Returns the number of items in memory."""
