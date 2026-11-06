@@ -65,8 +65,38 @@ def evaluate(policy, patient_name, action_mode=ACTION_MODE, n_days=EPISODE_LENGT
         "trace": {"minutes": minutes, "bg": bg, "doses": doses, "carbs": carbs},
     }
 
+def evaluate_agent(agent, patients, action_mode="discrete", n_days=1, seed=42):
+    """Evaluate the agent on all patients.
 
-def main():
+    Returns:
+        results: Dict of patient name to results.
+        summary: Average in_range, below, above, mean_bg for all patients, and the number of patients whose episode terminated early.
+    """
+    results = {}
+    for name in patients:
+        results[name] = evaluate(agent, name, action_mode=action_mode, n_days=n_days, seed=seed)
+
+    # For combined metrics
+    in_range, below, above, mean_bg = [], [], [], []
+    terminated = 0
+    for r in results.values():
+        in_range.append(r["in_range"])
+        below.append(r["below"])
+        above.append(r["above"])
+        mean_bg.append(r["mean_bg"])
+        if r["terminated"]:
+            terminated += 1
+
+    summary = {
+        "in_range": float(np.mean(in_range)),
+        "below": float(np.mean(below)),
+        "above": float(np.mean(above)),
+        "mean_bg": float(np.mean(mean_bg)),
+        "terminated": terminated,
+    }
+    return results, summary
+
+def bb_evaluate():
     policy = BasalBolus(ACTION_MODE)
     results = []
 
@@ -103,6 +133,3 @@ def main():
         f"{avg_above:10.1f}"
         f"{avg_mean_bg:10.1f}"
     )
-
-if __name__ == "__main__":
-    main()
