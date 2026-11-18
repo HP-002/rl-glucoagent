@@ -10,16 +10,18 @@ import numpy as np
 from glucoagent.body.params import list_patients
 from glucoagent.controllers.basal_bolus import BasalBolus
 from glucoagent.env.patient_env import PatientEnv
+from glucoagent.patients.persona import resolve_persona, PERSONA_SEED
 
 EPISODE_LENGTH = 1                
 SEED = 42                 
+PERSONA = "auto" # Fixed persona per patient (deterministic)
 ACTION_MODE = "continuous" # Can be "discrete" or "continuous"
 
 RANGE_LOW = 70.0         
 RANGE_HIGH = 180.0
 
 
-def evaluate(policy, patient_name, action_mode=ACTION_MODE, n_days=EPISODE_LENGTH, seed=SEED):
+def evaluate(policy, patient_name, action_mode=ACTION_MODE, n_days=EPISODE_LENGTH, seed=SEED, persona=PERSONA):
     """Runs one episode of a policy on one patient
 
     Args:
@@ -28,13 +30,15 @@ def evaluate(policy, patient_name, action_mode=ACTION_MODE, n_days=EPISODE_LENGT
         action_mode: Action space of the environment.
         n_days: Length of the episode in days
         seed: Fixed seed for body and CGM device 
+        persona: `"auto"`, `"random"`, `"none"` or a persona id (see `resolve_persona`)
 
     Returns:
-        Dictionary with the percent of time in range, below range and above
+        Dictionary with the persona id, the percent of time in range, below range and above
         range, the mean glucose, the total insulin, if the episode ended
         early and the glucose, doses and announced carbs of every step.
     """
-    env = PatientEnv(patient_name, action_mode=action_mode, n_days=n_days, body_seed=seed, cgm_seed=seed)
+    persona = resolve_persona(persona, patient_name, np.random.default_rng([seed, PERSONA_SEED]))
+    env = PatientEnv(patient_name, action_mode=action_mode, n_days=n_days, persona=persona, body_seed=seed, cgm_seed=seed)
     policy.reset()
     obs, info = env.reset()
 
@@ -56,6 +60,7 @@ def evaluate(policy, patient_name, action_mode=ACTION_MODE, n_days=EPISODE_LENGT
 
     bg = np.array(bg)
     return {
+        "persona": persona.id if persona is not None else "none",
         "in_range": 100 * np.mean((bg >= RANGE_LOW) & (bg <= RANGE_HIGH)),
         "below": 100 * np.mean(bg < RANGE_LOW),
         "above": 100 * np.mean(bg > RANGE_HIGH),
@@ -65,7 +70,7 @@ def evaluate(policy, patient_name, action_mode=ACTION_MODE, n_days=EPISODE_LENGT
         "trace": {"minutes": minutes, "bg": bg, "doses": doses, "carbs": carbs},
     }
 
-def evaluate_agent(agent, patients, action_mode="discrete", n_days=1, seed=42):
+def evaluate_agent(agent, patients, action_mode="discrete", n_days=1, seed=42, persona=PERSONA):
     """Evaluate the agent on all patients.
 
     Returns:
@@ -74,7 +79,7 @@ def evaluate_agent(agent, patients, action_mode="discrete", n_days=1, seed=42):
     """
     results = {}
     for name in patients:
-        results[name] = evaluate(agent, name, action_mode=action_mode, n_days=n_days, seed=seed)
+        results[name] = evaluate(agent, name, action_mode=action_mode, n_days=n_days, seed=seed, persona=persona)
 
     # For combined metrics
     in_range, below, above, mean_bg = [], [], [], []
@@ -96,12 +101,13 @@ def evaluate_agent(agent, patients, action_mode="discrete", n_days=1, seed=42):
     }
     return results, summary
 
-def bb_evaluate():
+def bb_evaluate(persona=PERSONA):
     policy = BasalBolus(ACTION_MODE)
     results = []
 
     print(
         f"{'patient':<16}"
+        f"{'persona':<15}"
         f"{'in range %':>12}"
         f"{'below %':>10}"
         f"{'above %':>10}"
@@ -110,11 +116,12 @@ def bb_evaluate():
     )
 
     for name in list_patients():
-        r = evaluate(policy, name)
+        r = evaluate(policy, name, persona=persona)
         results.append(r)
 
         print(
             f"{name:<16}"
+            f"{r['persona']:<15}"
             f"{r['in_range']:12.1f}"
             f"{r['below']:10.1f}"
             f"{r['above']:10.1f}"
@@ -127,7 +134,7 @@ def bb_evaluate():
     avg_mean_bg = np.mean([r["mean_bg"] for r in results])
 
     print(
-        f"{'average':<16}"
+        f"{'average':<31}"
         f"{avg_in_range:12.1f}"
         f"{avg_below:10.1f}"
         f"{avg_above:10.1f}"

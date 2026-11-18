@@ -6,6 +6,9 @@ import yaml
 
 PERSONAS_YAML = Path(__file__).resolve().parents[2] / "data" / "personas.yaml"
 
+# Extra seed for persona rng
+PERSONA_SEED = 6
+
 # Teenagers usually eat more than adults
 ADOLESCENT_CARB_SCALE = 1.2
 
@@ -108,3 +111,25 @@ def random_persona(patient_name, rng, path=PERSONAS_YAML):
     group, _, options = _options_for(patient_name, path)
     persona = options[rng.integers(len(options))]
     return _scale_for_adolescent(persona, group)
+
+
+def resolve_persona(setting, patient_name, rng=None, path=PERSONAS_YAML):
+    """Turns a config value into a persona.
+
+    Args:
+        setting: Can be `"none"` (dummy meals), `"auto"` (fixed persona_for), `"random"` (random_persona) or persona id like `"office_worker"`
+        patient_name: Name of the patient `"adult#001"`
+        rng: Random number generator
+
+    Returns:
+        persona: the persona or None for dummy meals
+    """
+    if setting is None or setting == "none":
+        return None
+    if setting == "auto":
+        return persona_for(patient_name, path)
+    if setting == "random":
+        if rng is None:
+            raise ValueError("persona 'random' needs an rng")
+        return random_persona(patient_name, rng, path)
+    return load_persona(setting, path)

@@ -7,18 +7,21 @@ import torch
 
 from glucoagent.env.patient_env import PatientEnv
 from glucoagent.agents.dqn import DQN
+from glucoagent.patients.persona import resolve_persona, PERSONA_SEED
 
 from glucoagent.config import save_config
 
 
 def build_environment(cfg, patient_name, seed):
-    """Builds the PatientEnv."""
+    """Builds the PatientEnv for training. The persona comes from `env.train_persona`."""
     env_cfg = cfg["env"]
+    persona_rng = np.random.default_rng([seed, PERSONA_SEED])
+    persona = resolve_persona(env_cfg.get("train_persona", "none"), patient_name, persona_rng)
     return PatientEnv(patient_name=patient_name,
                       action_mode=env_cfg["action_mode"],
                       n_days=env_cfg["n_days"],
                       cgm_noise=env_cfg["cgm_noise"],
-                      persona=None,
+                      persona=persona,
                       start_hour=env_cfg["start_hour"],
                       start_bg_range=tuple(env_cfg["start_bg_range"]),
                       warmup_min=env_cfg["warmup_min"],
@@ -123,7 +126,7 @@ def train_dqn(cfg, agent=None, log_history=True, verbose=True):
     if agent is None:
         agent = build_agent(cfg)
 
-    episodes, patient_names, rewards, losses, epsilons, steps_taken, terminations = [], [], [], [], [], [], []
+    episodes, patient_names, persona_ids, rewards, losses, epsilons, steps_taken, terminations = [], [], [], [], [], [], [], []
     logs = []
     start = time.time()
 
@@ -132,18 +135,20 @@ def train_dqn(cfg, agent=None, log_history=True, verbose=True):
 
         # New seed each episode so meals and starting glucose are different
         env = build_environment(cfg, patient, seed + episode)
+        persona = env.persona.id if env.persona is not None else "none"
         reward, loss, steps, terminated = train_one_episode(env, agent)
         env.close()
 
         episodes.append(episode)
         patient_names.append(patient)
+        persona_ids.append(persona)
         rewards.append(float(reward))
         losses.append(float(loss))
         epsilons.append(float(agent.epsilon))
         steps_taken.append(steps)
         terminations.append(bool(terminated))
 
-        o = (f"ep {episode:5d}/{n_episodes} | {patient:<10} | reward {reward:8.2f} | "
+        o = (f"ep {episode:5d}/{n_episodes} | {patient:<14} | {persona:<13} | reward {reward:8.2f} | "
              f"loss {loss:8.4f} | eps {agent.epsilon:.3f} | steps {steps:4d} | "
              f"{time.time() - start:6.0f}s")
         logs.append(o)
@@ -153,6 +158,7 @@ def train_dqn(cfg, agent=None, log_history=True, verbose=True):
     history = {
         "episode": episodes,
         "patient": patient_names,
+        "persona": persona_ids,
         "reward": rewards,
         "loss": losses,
         "epsilon": epsilons,

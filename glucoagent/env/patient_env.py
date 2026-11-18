@@ -51,6 +51,7 @@ class PatientEnv(gym.Env):
         self.start_hour = start_hour
         self.start_bg_range = start_bg_range
         self.warmup_min = warmup_min
+        self.persona = persona
         self.planner = DayPlanner(persona) if persona is not None else None
 
         self.body = Body(patient_name)
@@ -143,6 +144,7 @@ class PatientEnv(gym.Env):
             "carbs_eaten_g": self.carbs_eaten,
             "sim_minute": self.t,
             "patient": self.patient_name,
+            "persona": self.persona.id if self.persona is not None else None,
         }
 
     def _announce(self):

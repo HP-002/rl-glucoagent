@@ -11,6 +11,8 @@ env:
   start_hour: 0
   start_bg_range: [80, 200]
   warmup_min: 120
+  train_persona: random
+  eval_persona: auto
 
 agent:
   hidden_layers: [128, 128]
