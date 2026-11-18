@@ -12,7 +12,7 @@ from glucoagent.controllers.basal_bolus import BasalBolus
 from glucoagent.env.patient_env import PatientEnv
 from glucoagent.patients.persona import resolve_persona, PERSONA_SEED
 
-EPISODE_LENGTH = 1                
+EPISODE_LENGTH = 5             
 SEED = 42                 
 PERSONA = "auto" # Fixed persona per patient (deterministic)
 ACTION_MODE = "continuous" # Can be "discrete" or "continuous"
@@ -47,11 +47,11 @@ def evaluate(policy, patient_name, action_mode=ACTION_MODE, n_days=EPISODE_LENGT
     doses = []
     carbs = []
     insulin = 0.0
-    terminated = False
-    truncated = False
-    while not (terminated or truncated):
+    severe = False  # True if glucose ever left the safe range (ends a training episode but not eval episode)
+    while env.t < env.t_end: # Run the full episode even after a severe low/high
         action = policy.act(obs, info)
-        obs, reward, terminated, truncated, info = env.step(action)
+        obs, _, terminated, _, info = env.step(action)
+        severe = severe or terminated
         minutes.append(info["sim_minute"])
         bg.append(info["bg"])
         doses.append(info["dose_u"])
@@ -66,7 +66,7 @@ def evaluate(policy, patient_name, action_mode=ACTION_MODE, n_days=EPISODE_LENGT
         "above": 100 * np.mean(bg > RANGE_HIGH),
         "mean_bg": bg.mean(),
         "insulin_u": insulin,
-        "terminated": terminated,
+        "terminated": severe,
         "trace": {"minutes": minutes, "bg": bg, "doses": doses, "carbs": carbs},
     }
 
