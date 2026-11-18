@@ -1,3 +1,4 @@
+from functools import lru_cache
 from pathlib import Path
 import csv
 
@@ -15,6 +16,7 @@ MIN_CARBS = 5
 MINUTES_PER_DAY = 24 * 60
 DRINK_PROBABILITY = 0.6
 
+@lru_cache(maxsize=None)
 def load_foods(path=FOODS_CSV):
     """Read the food list from the csv file.
 
