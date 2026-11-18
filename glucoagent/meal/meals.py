@@ -64,6 +64,21 @@ def create_meal(rng, foods, slot, target_carbs):
     return max(MIN_CARBS, int(round(carbs))), names
 
 
+def create_snack(rng, foods):
+    """Pick one serving of a random snack food.
+
+    Args:
+        rng: Random number generator
+        foods: food list
+
+    Returns:
+        carbs: grams of carbohydrates
+        names: Snack eaten `["1 x banana (1 medium)"]`
+    """
+    snack = foods["snack"][rng.integers(len(foods["snack"]))]
+    return max(MIN_CARBS, int(round(snack["carbs"]))), [f"1 x {snack['food']} ({snack['serving']})"]
+
+
 def make_meals(rng, start_min, n_days):
     """Create meals for one episode.
     
