@@ -22,13 +22,13 @@ def plot_training(history, window=10, title=None):
 
     fig, ax = plt.subplots(2, 2, figsize=(11, 7))
 
-    ax[0, 0].plot(episodes, h["reward"], alpha=0.3, label="episode")
-    ax[0, 0].plot(episodes, _moving_average(h["reward"], window), label=f"{window}-ep avg")
+    ax[0, 0].plot(episodes, h["total_reward"], alpha=0.3, label="episode")
+    ax[0, 0].plot(episodes, _moving_average(h["total_reward"], window), label=f"{window}-ep avg")
     ax[0, 0].set(title="Reward", xlabel="episode", ylabel="total reward")
     ax[0, 0].legend()
 
-    ax[0, 1].plot(episodes, h["loss"], alpha=0.3)
-    ax[0, 1].plot(episodes, _moving_average(h["loss"], window))
+    ax[0, 1].plot(episodes, h["loss_mean"], alpha=0.3)
+    ax[0, 1].plot(episodes, _moving_average(h["loss_mean"], window))
     ax[0, 1].set(title="Loss (mean per episode)", xlabel="episode", ylabel="loss", yscale="log")
 
     ax[1, 0].plot(episodes, h["epsilon"])

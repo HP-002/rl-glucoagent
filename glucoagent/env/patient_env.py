@@ -1,3 +1,4 @@
+import copy
 from collections import deque
 
 import numpy as np
@@ -10,9 +11,9 @@ from glucoagent.tracker.insulin_tracker import InsulinTracker
 from glucoagent.tracker.carb_tracker import CarbTracker
 from glucoagent.meal.meals import make_meals, MINUTES_PER_DAY
 from glucoagent.patients.planner import DayPlanner
-from glucoagent.env.actions import make_action_space, basal_step, action_to_units
+from glucoagent.env.actions import make_action_space, basal_step, action_to_units, raw_action, is_clipped
 from glucoagent.env.observation import make_observation_space, build_obs, CGM_HISTORY, INSULIN_HISTORY, DECISION_STEP_MIN
-from glucoagent.env.rewards import compute_reward, is_terminal, risk
+from glucoagent.env.rewards import compute_reward, is_terminal, risk, terminal_reason
 
 IOB_WARMUP_MIN = 300    # Minutes basal runs in body before the episode starts (5 hrs)
 
@@ -89,12 +90,16 @@ class PatientEnv(gym.Env):
         self.carbs_now = 0          # Carbs announced for next step (g)
         self.last_meal_time = None  # Time of last announced meal
         self.last_meal_carbs = 0    # Carbs of last announced meal (g)
+        self.last_action = None     # Raw action of last step
+        self.last_clipped = False   # True if the last continuous action was clipped
+        self.last_reward = None     # Reward of last step
 
         self.action_space = make_action_space(action_mode)
         self.observation_space = make_observation_space()
 
         # Reset body and devices
         start_bg = self.body_rng.uniform(*self.start_bg_range)
+        self.start_bg = float(start_bg)
         self.body.reset(start_bg)
         self.insulin_tracker.reset()
         self.carbs_tracker.reset()
@@ -130,6 +135,11 @@ class PatientEnv(gym.Env):
 
     def _get_info(self):
         return {
+            "action": self.last_action,
+            "clipped": self.last_clipped,
+            "reward": self.last_reward,
+            "terminal_reason": terminal_reason(self.body.bg),
+            "cgm_noise": float(self.cgm_hist[-1] - self.body.g_sub),
             "cgm": self.cgm_hist[-1],
             "carbs_announced_g": self.carbs_now,
             "basal_u_per_h": self.therapy.basal_u_per_h,
@@ -146,6 +156,21 @@ class PatientEnv(gym.Env):
             "patient": self.patient_name,
             "persona": self.persona.id if self.persona is not None else None,
         }
+
+    def _get_reset_info(self):
+        """Info returned by `reset()` plus the fixed episode metadata (start, seeds and the full meal plan)."""
+        info = self._get_info()
+        info.update({
+            "start_bg": self.start_bg,
+            "start_hour": self.t_start // 60,
+            "t_start": self.t_start,
+            "t_end": self.t_end,
+            "body_seed": self.body_seed,
+            "cgm_seed": self.cgm_seed,
+            # Each meal: {"time", "name", "carbs", "announced", "foods"}
+            "meals": copy.deepcopy(self.meals),
+        })
+        return info
 
     def _announce(self):
         """Announce meals."""
@@ -189,10 +214,14 @@ class PatientEnv(gym.Env):
         self.carbs_eaten = 0.0
         self.last_meal_time = None
         self.last_meal_carbs = 0
+        self.last_action = None
+        self.last_clipped = False
+        self.last_reward = None
 
         start_bg = options.get("start_bg")
         if start_bg is None:
             start_bg = self.body_rng.uniform(*self.start_bg_range)
+        self.start_bg = float(start_bg)
 
         # Reset body and devices
         self.body.reset(start_bg)
@@ -213,7 +242,7 @@ class PatientEnv(gym.Env):
         # Announce meal initially
         self._announce()
 
-        return self._get_obs(), self._get_info()
+        return self._get_obs(), self._get_reset_info()
 
     def step(self, action):
         """One step forward in evironment. One step forward is equal to 10 min (`DECISION_STEP_MIN`)
@@ -228,6 +257,8 @@ class PatientEnv(gym.Env):
         """
         # convert action to units of insulin dosage
         dose = action_to_units(action, self.action_mode, self.basal_step_u)
+        self.last_action = raw_action(action, self.action_mode)
+        self.last_clipped = is_clipped(action, self.action_mode)
         # Spread dose evenly per min
         per_min = dose / DECISION_STEP_MIN 
 
@@ -262,6 +293,7 @@ class PatientEnv(gym.Env):
         reward = float(compute_reward(bg))
         terminated = bool(is_terminal(bg))
         truncated = not terminated and self.t >= self.t_end
+        self.last_reward = reward
 
         # Announce meal if any
         self._announce()

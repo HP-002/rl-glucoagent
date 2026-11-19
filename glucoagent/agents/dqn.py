@@ -78,6 +78,7 @@ class DQN:
         self.epsilon= self.epsilon_initial
         self.steps_done=0
         self.update_count=0
+        self.target_syncs=0 # the number of times target network was synced with policy
 
         self.agent_seed = agent_seed
         self.rng = np.random.default_rng(seed=self.agent_seed)
@@ -113,8 +114,23 @@ class DQN:
         terminated = torch.as_tensor(np.asarray(batch.terminated), device=self.device, dtype=torch.float32)
         return states, actions, next_states, rewards, terminated
 
+    def _grad_norm(self):
+        """Total L2 norm of the policy net gradients."""
+        norms = [p.grad.detach().norm(2) for p in self.policy_net.parameters() if p.grad is not None]
+        if not norms:
+            return 0.0
+        return torch.linalg.vector_norm(torch.stack(norms), 2).item()
+
     def optimize_model(self):
-        """Runs one gradient step on a sampled batch. Returns the loss or None if cannot optimize."""
+        """Runs one gradient step on a sampled batch.
+
+        Returns:
+            None if there is not enough memory to optimize yet, else a dict with
+             - `loss`: loss of the batch
+             - `q_mean`: mean Q(s, a) of the actions taken in the batch
+             - `td_abs_mean`: mean absolute TD error |target - Q(s, a)|
+             - `grad_norm`: total L2 norm of the gradients before clipping
+        """
         if len(self.memory) < max(self.batch_size, self.min_replay_size):
             return None
 
@@ -134,18 +150,52 @@ class DQN:
         # Optimize model
         self.optimizer.zero_grad()
         loss.backward()
+        grad_norm = self._grad_norm()
         torch.nn.utils.clip_grad_value_(self.policy_net.parameters(), self.max_gradient)
         self.optimizer.step()
 
         self.update_count+=1
         if self.update_count % self.target_update==0:
             self.target_net.load_state_dict(self.policy_net.state_dict())
+            self.target_syncs += 1
 
-        return loss.item()
+        return {
+            "loss": loss.item(),
+            "q_mean": q_values.mean().item(),
+            "td_abs_mean": (target_q_values - q_values).abs().mean().item(),
+            "grad_norm": grad_norm,
+        }
 
-    def savemodel(self,file_path):
-        torch.save(self.policy_net.state_dict(), file_path)
+    def savemodel(self, file_path):
+        """Save the full agent state with both networks, optimizer, counters and RNG states.
+        The replay memory contents are not saved."""
+        torch.save({
+            "policy_net": self.policy_net.state_dict(),
+            "target_net": self.target_net.state_dict(),
+            "optimizer": self.optimizer.state_dict(),
+            "epsilon": self.epsilon,
+            "steps_done": self.steps_done,
+            "update_count": self.update_count,
+            "target_syncs": self.target_syncs,
+            "agent_rng": self.rng.bit_generator.state,
+            "buffer_rng": self.memory.rng.bit_generator.state,
+        }, file_path)
 
     def loadmodel(self, file_path):
-        self.policy_net.load_state_dict(torch.load(file_path, map_location=self.device))
-        self.target_net.load_state_dict(self.policy_net.state_dict())
+        """Load a saved model."""
+        state = torch.load(file_path, map_location=self.device)
+
+        if "policy_net" not in state:   # Old weights-only format
+            self.policy_net.load_state_dict(state)
+            self.target_net.load_state_dict(state)
+            return
+
+        self.policy_net.load_state_dict(state["policy_net"])
+        self.target_net.load_state_dict(state["target_net"])
+        self.optimizer.load_state_dict(state["optimizer"])
+        self.epsilon = state["epsilon"]
+        self.steps_done = state["steps_done"]
+        self.update_count = state["update_count"]
+        self.target_syncs = state["target_syncs"]
+        self.rng.bit_generator.state = state["agent_rng"]
+        self.memory.rng.bit_generator.state = state["buffer_rng"]
