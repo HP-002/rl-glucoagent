@@ -119,6 +119,7 @@ def episode_metrics(trace, meals, basal_step_u):
         "insulin_u": float(doses.sum()),
         "insulin_u_per_day": float(doses.sum() / days),
         "extra_insulin_u": float(np.maximum(doses - basal_step_u, 0).sum()),
+        "basal_step_u": float(basal_step_u),
         # Reward
         "total_reward": float(np.sum(trace["reward"])),
     }
