@@ -35,6 +35,18 @@ def risk(bg):
         risk = ((bg - center) / half) ** 2
     return min(risk, MAX_RISK)
 
+def terminal_reason(bg):
+    """Returns why the episode terminated.
+
+    Returns:
+        `"hypo"` if bg is below `BG_LOW_LIMIT`, `"hyper"` if bg is above `BG_HIGH_LIMIT`, else `None`.
+    """
+    if bg < BG_LOW_LIMIT:
+        return "hypo"
+    if bg > BG_HIGH_LIMIT:
+        return "hyper"
+    return None
+
 def is_terminal(bg):
     """Return true if bg is outside the minumin and maximum range."""
     return bg < BG_LOW_LIMIT or bg > BG_HIGH_LIMIT

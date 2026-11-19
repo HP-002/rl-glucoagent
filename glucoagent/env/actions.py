@@ -19,6 +19,25 @@ def make_action_space(mode):
     raise ValueError(f"Unknown mode for action: {mode}")
 
 
+def raw_action(action, mode):
+    """Returns the action as a number for logging."""
+    if mode == "discrete":
+        return int(action)  # integer index
+
+    if mode == "continuous":
+        return float(np.asarray(action).ravel()[0]) # floating units
+
+
+def is_clipped(action, mode):
+    """Returns True if a continuous action is outside [0, MAX_UNITS_PER_STEP] and gets clipped."""
+    if mode == "discrete":
+        return False    # Always return False for discrete
+
+    if mode == "continuous":
+        units = raw_action(action, mode)
+        return not (0.0 <= units <= MAX_UNITS_PER_STEP)
+
+
 def action_to_units(action, mode, basal_step_u):
     """Insulin units to deliver over the next step."""
     if mode == "discrete":
