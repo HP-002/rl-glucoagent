@@ -1,0 +1,40 @@
+# A2C training config
+algo: a2c
+run_name: a2c_baseline
+seed: 42
+output_dir: output
+
+env:
+  action_mode: discrete
+  n_days: 5
+  cgm_noise: AR1
+  start_hour: 0
+  start_bg_range: [80, 200]
+  warmup_min: 120
+  train_persona: random
+  eval_persona: auto
+
+agent:
+  hidden_layers: [128, 128]
+  gamma: 0.99
+  gae_lambda: 0.95
+  normalize_advantage: true
+  alpha: 0.001
+  value_coef: 0.5
+  entropy_coef: 0.003
+  init_action: 2      # Index of the action the policy prefers at the start (2 is basal only)
+  init_bias: 4.0      # How strongly it is preferred at the start
+  normalize_obs: true    # Scale every observation by its running standard deviation
+  max_gradient: 0.5
+  optimizer: adam
+  loss: huber
+
+training:
+  n_episodes: 3000
+  n_envs: 4          # Environments that run together (each with its own patient and seed)
+  n_steps: 32        # Steps of every environment between two updates
+  train_patients: ["adolescent#001", "adolescent#002", "adolescent#003", "adolescent#004", "adolescent#005", "adolescent#006",
+                   "adult#001", "adult#002", "adult#003", "adult#004", "adult#005", "adult#006",
+                   "child#001", "child#002", "child#003", "child#004", "child#005", "child#006"] # One patient is used per episode
+  eval_patients: ["adolescent#009", "adolescent#010", "adult#009", "adult#010", "child#009", "child#010"] # Never used for training or tuning
+  eval_seed: 42
