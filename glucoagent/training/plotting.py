@@ -1,8 +1,6 @@
 import numpy as np
 import matplotlib.pyplot as plt
-
 from glucoagent.plotting.style import COLORS, LINE, THIN, REF, moving_average
-
 
 def _moving_average(x, window):
     x = np.asarray(x, dtype=float)
@@ -15,10 +13,8 @@ def _moving_average(x, window):
             out[i] = np.nanmean(chunk)
     return out
 
-
 def plot_training(history, window=10, title=None):
-    """Plots episode reward, loss, epsilon and steps per episode.
-    Returns the figure so it can be saved."""
+    """Plots episode reward, loss, epsilon and steps per episode"""
     h = history
     episodes = h["episode"]
 
@@ -45,7 +41,6 @@ def plot_training(history, window=10, title=None):
     fig.tight_layout()
     return fig
 
-
 def plot_reward(history, window=20):
     """Total reward of every episode with a moving average."""
     episodes = history["episode"]
@@ -58,7 +53,6 @@ def plot_reward(history, window=20):
     ax.legend()
     fig.tight_layout()
     return fig
-
 
 def plot_loss(history, window=20):
     """Mean loss per episode with a moving average."""
@@ -73,9 +67,8 @@ def plot_loss(history, window=20):
     fig.tight_layout()
     return fig
 
-
 def plot_q_mean(history, window=20):
-    """Mean Q value per episode. It should stay between the dotted lines (max return with gamma 0.99)."""
+    """Mean Q value per episode. It should stay between the dotted lines (max return with gamma 0.99)"""
     episodes = history["episode"]
     q_mean = history["q_mean"]
 
@@ -89,15 +82,13 @@ def plot_q_mean(history, window=20):
     fig.tight_layout()
     return fig
 
-
 def plot_epsilon(history):
-    """Exploration rate of every episode, to read the other plots against."""
+    """Exploration rate of every episode to read the other plots against"""
     fig, ax = plt.subplots(figsize=(8, 3))
     ax.plot(history["episode"], history["epsilon"], color=COLORS["main"], linewidth=LINE)
     ax.set(title="Epsilon", xlabel="episode", ylabel="epsilon", ylim=(0, 1.05))
     fig.tight_layout()
     return fig
-
 
 def plot_steps(history, window=20):
     """Steps per episode. Fewer steps means the episode ended early because of a severe low or high."""
@@ -112,7 +103,6 @@ def plot_steps(history, window=20):
     fig.tight_layout()
     return fig
 
-
 def plot_train_ranges(history, window=20):
     """Percent of time below, in and above the target range (moving average over episodes)."""
     episodes = history["episode"]
@@ -126,9 +116,8 @@ def plot_train_ranges(history, window=20):
     fig.tight_layout()
     return fig
 
-
 def plot_td_error(history, window=20):
-    """Mean absolute TD error per episode, the size of the learning signal."""
+    """Mean absolute TD error per episode, the size of the learning signal"""
     episodes = history["episode"]
     td_error = history["td_abs_mean"]
 
@@ -139,7 +128,6 @@ def plot_td_error(history, window=20):
     ax.legend()
     fig.tight_layout()
     return fig
-
 
 def plot_grad_norm(history, window=20):
     """Mean gradient norm per episode. Spikes mean unstable training."""
@@ -153,7 +141,6 @@ def plot_grad_norm(history, window=20):
     ax.legend()
     fig.tight_layout()
     return fig
-
 
 def plot_terminal_reasons(history, block=50):
     """How the episodes ended, counted in blocks of `block` episodes: severe low, severe high or no severe event."""

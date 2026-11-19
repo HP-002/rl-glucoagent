@@ -139,15 +139,10 @@ def plot_cgm_noise(trace, title=None):
     fig.tight_layout()
     return fig
 
-
-# Age groups in the order they are shown
 AGE_GROUPS = ["adolescent", "adult", "child"]
 
-
 def age_group(patient_name):
-    """Age group of a patient name like "adult#001"."""
     return patient_name.split("#")[0]
-
 
 def plot_mean_bg_cv(results, title=None):
     """Mean glucose (top) and coefficient of variation (bottom) of every patient.

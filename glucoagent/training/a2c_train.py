@@ -170,7 +170,13 @@ def train_a2c(cfg, agent=None, log_history=True, verbose=True):
     for slot in slots:
         slot["env"].close()
 
-    history = {k: [row[k] for row in rows] for k in rows[0]} if rows else {}
+    history = {}
+    if rows:
+        for k in rows[0]:
+            values = []
+            for row in rows:
+                values.append(row[k])
+            history[k] = values
 
     if log_history:
         agent.savemodel(run_dir / "final.pt")
