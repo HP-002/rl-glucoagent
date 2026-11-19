@@ -14,10 +14,10 @@ COLORS = {
 
 
 def plot_glucose_trace(trace, title=None, colors=COLORS):
-    hours = np.array(trace["minutes"]) / 60
+    hours = np.array(trace["minute"]) / 60
     bg = np.array(trace["bg"])
-    doses = np.array(trace["doses"])
-    carbs = np.array(trace["carbs"])
+    doses = np.array(trace["dose_u"])
+    carbs = np.array(trace["announced_g"])
 
     fig, (ax_bg, ax_dose) = plt.subplots(2, 1, figsize=(9, 5), sharex=True, gridspec_kw={"height_ratios": [3, 1]},)
 
