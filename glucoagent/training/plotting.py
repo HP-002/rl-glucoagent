@@ -15,7 +15,7 @@ def _moving_average(x, window):
 
 
 def plot_training(history, window=10, title=None):
-    """Plots episode reward, loss, epsilon and steps per episode.
+    """Plots episode reward, loss, epsilon (or entropy if there is no epsilon) and steps per episode.
     Returns the figure so it can be saved."""
     h = history
     episodes = h["episode"]
@@ -31,8 +31,13 @@ def plot_training(history, window=10, title=None):
     ax[0, 1].plot(episodes, _moving_average(h["loss"], window))
     ax[0, 1].set(title="Loss (mean per episode)", xlabel="episode", ylabel="loss", yscale="log")
 
-    ax[1, 0].plot(episodes, h["epsilon"])
-    ax[1, 0].set(title="Epsilon", xlabel="episode", ylabel="epsilon", ylim=(0, 1.05))
+    if "epsilon" in h:
+        ax[1, 0].plot(episodes, h["epsilon"])
+        ax[1, 0].set(title="Epsilon", xlabel="episode", ylabel="epsilon", ylim=(0, 1.05))
+    else:
+        ax[1, 0].plot(episodes, h["entropy"], alpha=0.3)
+        ax[1, 0].plot(episodes, _moving_average(h["entropy"], window))
+        ax[1, 0].set(title="Policy entropy", xlabel="episode", ylabel="entropy")
 
     ax[1, 1].plot(episodes, h["steps"], alpha=0.3)
     ax[1, 1].plot(episodes, _moving_average(h["steps"], window))
