@@ -169,8 +169,9 @@ def plot_terminal_reasons(history, block=50):
     ax.bar(block_numbers, hypo, color=COLORS["low"], label="severe low")
     ax.bar(block_numbers, hyper, bottom=hypo, color=COLORS["high"], label="severe high")
     ax.bar(block_numbers, none, bottom=hypo + hyper, color=COLORS["range"], label="no severe event")
-    ax.set_xticks(block_numbers)
-    ax.set_xticklabels([f"{i * block + 1}-{(i + 1) * block}" for i in block_numbers], fontsize=7)
+    labeled = block_numbers[::max(1, n_blocks // 10)]    # At most about 10 labels so they do not overlap
+    ax.set_xticks(labeled)
+    ax.set_xticklabels([f"{i * block + 1}-{(i + 1) * block}" for i in labeled], fontsize=7)
     ax.set(title="How episodes ended", xlabel="episodes", ylabel="number of episodes")
     ax.legend(loc="upper left", bbox_to_anchor=(1.01, 1))
     fig.tight_layout()
@@ -193,8 +194,9 @@ def plot_actions(history, block=50):
     for i in range(len(action_columns)):
         ax.bar(block_numbers, share[i], bottom=bottom, color=colors[i], label=f"action {i}")
         bottom = bottom + share[i]
-    ax.set_xticks(block_numbers)
-    ax.set_xticklabels([f"{i * block + 1}-{(i + 1) * block}" for i in block_numbers], fontsize=7)
+    labeled = block_numbers[::max(1, n_blocks // 10)]    # At most about 10 labels so they do not overlap
+    ax.set_xticks(labeled)
+    ax.set_xticklabels([f"{i * block + 1}-{(i + 1) * block}" for i in labeled], fontsize=7)
     ax.set(title="Actions taken", xlabel="episodes", ylabel="share of steps")
     ax.legend(loc="upper left", bbox_to_anchor=(1.01, 1), fontsize=7)
     fig.tight_layout()
@@ -226,5 +228,19 @@ def plot_reward_per_patient(history):
         mine = patients == patient
         ax.plot(episodes[mine], reward[mine], color=COLORS["main"], linewidth=THIN, alpha=0.6)
     ax.set(title="Reward per patient (one line each)", xlabel="episode", ylabel="total reward")
+    fig.tight_layout()
+    return fig
+
+
+def plot_entropy(history, window=20):
+    """Policy entropy per episode. It falls as the policy becomes more certain. A value near 0 early means it collapsed to one dose."""
+    episodes = history["episode"]
+    entropy = history["entropy_mean"]
+
+    fig, ax = plt.subplots(figsize=(8, 3))
+    ax.plot(episodes, entropy, color=COLORS["raw"], linewidth=THIN, alpha=0.4, label="episode")
+    ax.plot(episodes, moving_average(entropy, window), color=COLORS["main"], linewidth=LINE, label=f"{window}-ep avg")
+    ax.set(title="Policy entropy", xlabel="episode", ylabel="entropy")
+    ax.legend()
     fig.tight_layout()
     return fig
