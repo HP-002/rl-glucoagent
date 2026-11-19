@@ -6,11 +6,13 @@ output_dir: output
 
 env:
   action_mode: discrete
-  n_days: 1
+  n_days: 5
   cgm_noise: AR1
   start_hour: 0
   start_bg_range: [80, 200]
   warmup_min: 120
+  train_persona: random
+  eval_persona: auto
 
 agent:
   hidden_layers: [128, 128]
