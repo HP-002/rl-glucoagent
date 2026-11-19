@@ -1,32 +1,13 @@
 import json
 import time
-from pathlib import Path
 
 import numpy as np
 import torch
 
-from glucoagent.env.patient_env import PatientEnv
 from glucoagent.agents.dqn import DQN
-from glucoagent.patients.persona import resolve_persona, PERSONA_SEED
 
 from glucoagent.config import save_config
-
-
-def build_environment(cfg, patient_name, seed):
-    """Builds the PatientEnv for training. The persona comes from `env.train_persona`."""
-    env_cfg = cfg["env"]
-    persona_rng = np.random.default_rng([seed, PERSONA_SEED])
-    persona = resolve_persona(env_cfg.get("train_persona", "none"), patient_name, persona_rng)
-    return PatientEnv(patient_name=patient_name,
-                      action_mode=env_cfg["action_mode"],
-                      n_days=env_cfg["n_days"],
-                      cgm_noise=env_cfg["cgm_noise"],
-                      persona=persona,
-                      start_hour=env_cfg["start_hour"],
-                      start_bg_range=tuple(env_cfg["start_bg_range"]),
-                      warmup_min=env_cfg["warmup_min"],
-                      body_seed=seed,
-                      cgm_seed=seed)
+from glucoagent.training.common import build_environment, make_output_dir
 
 
 def build_agent(cfg):
@@ -57,12 +38,6 @@ def build_agent(cfg):
                 agent_seed=seed,
                 buffer_seed=seed)
     return agent
-
-
-def _make_output_dir(cfg):
-    output_dir = Path(cfg.get("output_dir"), cfg.get('run_name', 'dqn'))
-    output_dir.mkdir(parents=True, exist_ok=True)
-    return output_dir
 
 
 def train_one_episode(env, agent):
@@ -168,7 +143,7 @@ def train_dqn(cfg, agent=None, log_history=True, verbose=True):
 
     output_dir = None
     if log_history:
-        output_dir = _make_output_dir(cfg)
+        output_dir = make_output_dir(cfg)
         save_config(cfg, output_dir / "config.yaml")
         agent.savemodel(output_dir / "final.pt")
 
