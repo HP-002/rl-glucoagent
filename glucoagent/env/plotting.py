@@ -139,15 +139,10 @@ def plot_cgm_noise(trace, title=None):
     fig.tight_layout()
     return fig
 
-
-# Age groups in the order they are shown
 AGE_GROUPS = ["adolescent", "adult", "child"]
 
-
 def age_group(patient_name):
-    """Age group of a patient name like "adult#001"."""
     return patient_name.split("#")[0]
-
 
 def plot_mean_bg_cv(results, title=None):
     """Mean glucose (top) and coefficient of variation (bottom) of every patient.
@@ -199,12 +194,13 @@ def plot_insulin_per_patient(results, title=None):
 
 def plot_by_age_group(results, title=None):
     """Time in range of the patients of each age group as box plots."""
-    in_range = {group: [] for group in AGE_GROUPS}
+    groups = [g for g in AGE_GROUPS if any(age_group(n) == g for n in results)]    # Only the groups that are in the results
+    in_range = {group: [] for group in groups}
     for name, result in results.items():
         in_range[age_group(name)].append(result["in_range"])
 
     fig, ax = plt.subplots(figsize=(5, 4))
-    ax.boxplot([in_range[group] for group in AGE_GROUPS], tick_labels=AGE_GROUPS)
+    ax.boxplot([in_range[group] for group in groups], tick_labels=groups)
     ax.set(title=title, ylabel="time in range 70-180 (%)", ylim=(0, 100))
     fig.tight_layout()
     return fig
@@ -212,9 +208,10 @@ def plot_by_age_group(results, title=None):
 
 def plot_severe_events(results, title=None):
     """Number of patients per age group whose episode had a severe low or severe high."""
-    x = np.arange(len(AGE_GROUPS))
+    groups = [g for g in AGE_GROUPS if any(age_group(n) == g for n in results)]    # Only the groups that are in the results
+    x = np.arange(len(groups))
     hypo, hyper = [], []
-    for group in AGE_GROUPS:
+    for group in groups:
         reasons = [r["terminal_reason"] for name, r in results.items() if age_group(name) == group]
         hypo.append(reasons.count("hypo"))
         hyper.append(reasons.count("hyper"))
@@ -223,7 +220,7 @@ def plot_severe_events(results, title=None):
     ax.bar(x, hypo, color=COLORS["low"], label="severe low")
     ax.bar(x, hyper, bottom=hypo, color=COLORS["high"], label="severe high")
     ax.set_xticks(x)
-    ax.set_xticklabels(AGE_GROUPS)
+    ax.set_xticklabels(groups)
     ax.set(title=title, ylabel="patients")
     ax.legend()
     fig.tight_layout()

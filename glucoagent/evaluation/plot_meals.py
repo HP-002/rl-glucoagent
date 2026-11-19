@@ -74,7 +74,6 @@ def plot_peak_vs_carbs(results):
     fig.tight_layout()
     return fig
 
-
 def plot_bolus_vs_carbs(results):
     """Insulin given above basal at the meal against the announced carbs. Forgotten meals sit at 0 g."""
     meals = all_meals(results)
@@ -86,7 +85,6 @@ def plot_bolus_vs_carbs(results):
     ax.set(title="Bolus for announced carbs", xlabel="announced carbs (g)", ylabel="insulin above basal (U)")
     fig.tight_layout()
     return fig
-
 
 def plot_late_lows(results):
     """Lowest glucose in the 4 hours after announced and forgotten meals."""
@@ -100,7 +98,6 @@ def plot_late_lows(results):
     ax.set(title="Lowest glucose after meals", ylabel="lowest in 4 h (mg/dL)")
     fig.tight_layout()
     return fig
-
 
 def plot_carb_error(results):
     """Announced minus true carbs of the announced meals. This is the persona's counting error, not the policy's."""

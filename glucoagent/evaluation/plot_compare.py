@@ -5,7 +5,6 @@ from glucoagent.evaluation.plot_meals import meal_curves, RESPONSE_GRID
 from glucoagent.loggging.metrics import RANGE_LOW, RANGE_HIGH
 from glucoagent.plotting.style import COLORS, LINE, REF
 
-
 def plot_tir_scatter(bb_results, agent_results, agent_name="DQN"):
     """Time in range of every patient. Points above the diagonal are better with the agent."""
     names = list(bb_results)

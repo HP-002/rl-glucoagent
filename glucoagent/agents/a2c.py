@@ -31,8 +31,7 @@ class A2C:
         self.actor = QNetwork(n_inputs, n_actions, hidden_layers, "softmax").to(self.device)
         self.critic = QNetwork(n_inputs, 1, hidden_layers).to(self.device)
 
-        # Start with a policy that prefers one action (for example basal only) so that early
-        # episodes last the whole day instead of ending after a few random large doses
+        # We start with a policy that prefers one action (for example basal only) so that early episodes last the whole day instead of ending after a few random large doses
         if init_action is not None:
             with torch.no_grad():
                 self.actor.network[-2].bias[init_action] = init_bias
