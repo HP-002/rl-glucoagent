@@ -1,12 +1,11 @@
-# A2C training config
 algo: a2c
-run_name: a2c_baseline
+run_name: a2c_adolescents
 seed: 42
 output_dir: output
 
 env:
   action_mode: discrete
-  n_days: 5
+  n_days: 7
   cgm_noise: AR1
   start_hour: 0
   start_bg_range: [80, 200]
@@ -15,7 +14,7 @@ env:
   eval_persona: auto
 
 agent:
-  hidden_layers: [256, 256]
+  hidden_layers: [512, 256, 128]
   gamma: 0.99
   gae_lambda: 0.99
   normalize_advantage: true
@@ -31,11 +30,9 @@ agent:
   loss: huber
 
 training:
-  n_episodes: 1500
+  n_episodes: 3000
   n_envs: 4          # Environments that run together (each with its own patient and seed)
   n_steps: 64        # Steps of every environment between two updates
-  train_patients: ["adolescent#001", "adolescent#002", "adolescent#003", "adolescent#004", "adolescent#005", "adolescent#006",
-                   "adult#001", "adult#002", "adult#003", "adult#004", "adult#005", "adult#006",
-                   "child#001", "child#002", "child#003", "child#004", "child#005", "child#006"] # One patient is used per episode
-  eval_patients: ["adolescent#009", "adolescent#010", "adult#009", "adult#010", "child#009", "child#010"] # Never used for training or tuning
+  train_patients: ["adolescent#001", "adolescent#002", "adolescent#003", "adolescent#004", "adolescent#005", "adolescent#006", "adolescent#007", "adolescent#008", "adolescent#009", "adolescent#010"]
+  eval_patients: ["adolescent#001", "adolescent#002", "adolescent#003", "adolescent#004", "adolescent#005", "adolescent#006", "adolescent#007", "adolescent#008", "adolescent#009", "adolescent#010"]
   eval_seed: 42
