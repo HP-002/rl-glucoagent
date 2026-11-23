@@ -16,7 +16,7 @@ from glucoagent.loggging.loggger import EpisodeLoggger
 from glucoagent.loggging.run import make_run_dir, clear_dir, write_csv, write_json
 from glucoagent.patients.persona import resolve_persona, PERSONA_SEED
 
-EPISODE_LENGTH = 5             
+EPISODE_LENGTH = 7             
 SEED = 42                 
 PERSONA = "auto" # Fixed persona per patient (deterministic)
 ACTION_MODE = "continuous" # Can be "discrete" or "continuous"
