@@ -2,7 +2,6 @@ import numpy as np
 import torch
 import torch.optim as optim
 import torch.nn.functional as F
-import math
 from glucoagent.networks.q_network import QNetwork
 from glucoagent.buffer.replay_buffer import Transition, ReplayMemory
 
@@ -22,7 +21,7 @@ class DQN:
                  max_gradient=10.0,
                  min_replay_size=1000,
                  target_update=10000,
-                 epsilon_decay_steps=100000,
+                 epsilon_decay_rate=0.99,
                  optimizer="adam",
                  loss="huber",
                  agent_seed=42,
@@ -37,7 +36,7 @@ class DQN:
         self.max_gradient= max_gradient
         self.min_replay_size= min_replay_size
         self.target_update= target_update
-        self.epsilon_decay_steps= epsilon_decay_steps
+        self.epsilon_decay_rate= epsilon_decay_rate
 
         # Device
         self.device = torch.device(
@@ -83,8 +82,11 @@ class DQN:
         self.agent_seed = agent_seed
         self.rng = np.random.default_rng(seed=self.agent_seed)
 
+    def update_epsilon(self):
+        """Update epsilon."""
+        self.epsilon = max(self.epsilon_min, self.epsilon * self.epsilon_decay_rate)
+
     def select_action(self, state):
-        self.epsilon = self.epsilon_min + (self.epsilon_initial - self.epsilon_min) * math.exp(-1.0 * self.steps_done / self.epsilon_decay_steps)
         self.steps_done += 1
         # epsilon greedy
         if self.rng.random() > self.epsilon:

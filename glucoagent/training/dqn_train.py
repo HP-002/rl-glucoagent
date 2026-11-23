@@ -53,7 +53,7 @@ def build_agent(cfg):
                 max_gradient=agent_cfg["max_gradient"],
                 min_replay_size=agent_cfg["min_replay_size"],
                 target_update=agent_cfg["target_update"],
-                epsilon_decay_steps=agent_cfg["epsilon_decay_steps"],
+                epsilon_decay_rate=agent_cfg["epsilon_decay_rate"],
                 optimizer=agent_cfg["optimizer"],
                 loss=agent_cfg["loss"],
                 agent_seed=seed,
@@ -200,6 +200,8 @@ def train_dqn(cfg, agent=None, log_history=True, verbose=True):
             text_log.append(line)
         if verbose:
             print(line)
+        
+        agent.update_epsilon()
 
     history = {k: [row[k] for row in rows] for k in rows[0]} if rows else {}
 

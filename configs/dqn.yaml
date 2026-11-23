@@ -19,7 +19,7 @@ agent:
   gamma: 0.99
   epsilon_initial: 1.0
   epsilon_min: 0.05
-  epsilon_decay_steps: 100000
+  epsilon_decay_rate: 0.994
   alpha: 0.0001
   buffer_size: 1000
   batch_size: 32
