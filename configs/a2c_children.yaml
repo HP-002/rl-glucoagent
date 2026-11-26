@@ -16,22 +16,22 @@ env:
 agent:
   hidden_layers: [512, 256, 128]
   gamma: 0.99
-  gae_lambda: 0.99
+  gae_lambda: 0.95
   normalize_advantage: true
   alpha: 0.001
   value_coef: 0.5
-  entropy_coef: 0.001
+  entropy_coef: 0.01
   init_action: 2      # Index of the action the policy prefers at the start (2 is basal only)
-  init_bias: 4.0      # How strongly it is preferred at the start
+  init_bias: 2.0      # How strongly it is preferred at the start
   normalize_obs: true    # Scale every observation by its running standard deviation
-  decay_updates: 3000    # Learning rate and entropy bonus decrease linearly to zero over this many updates (null keeps them fixed)
+  decay_updates: auto    # Learning rate and entropy bonus decrease linearly to zero over this many updates (auto: over the whole training, null keeps them fixed)
   max_gradient: 0.5
   optimizer: adam
   loss: huber
 
 training:
   n_episodes: 3000
-  n_envs: 4          # Environments that run together (each with its own patient and seed)
+  n_envs: 8          # Environments that run together (each with its own patient and seed)
   n_steps: 64        # Steps of every environment between two updates
   train_patients: ["child#001", "child#002", "child#003", "child#004", "child#005", "child#006", "child#007", "child#008", "child#009", "child#010"]
   eval_patients: ["child#001", "child#002", "child#003", "child#004", "child#005", "child#006", "child#007", "child#008", "child#009", "child#010"]

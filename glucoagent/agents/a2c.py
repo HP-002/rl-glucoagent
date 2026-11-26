@@ -13,8 +13,11 @@ class A2C:
         self.gae_lambda = gae_lambda
         self.normalize_advantage = normalize_advantage
         self.normalize_obs = normalize_obs
+        if decay_updates is not None and decay_updates != "auto" and not isinstance(decay_updates, int):
+            raise ValueError(f"decay_updates must be an int, 'auto', or None: {decay_updates}")
         self.decay_updates = decay_updates
         self.update_count = 0
+        self.progress = 0.0  # used for "auto" decay_updates 
         self.alpha = alpha
         self.value_coef = value_coef
         self.entropy_coef = entropy_coef
@@ -99,6 +102,8 @@ class A2C:
         and the entropy bonus. It stays 1 if `decay_updates` is not set."""
         if self.decay_updates is None:
             return 1.0
+        if self.decay_updates == "auto":
+            return max(0.0, 1.0 - self.progress)
         return max(0.0, 1.0 - self.update_count / self.decay_updates)
 
     def _get_advantages(self, rewards, values, next_values, terminated, done):
@@ -151,7 +156,8 @@ class A2C:
 
         self.optimizer.zero_grad()
         loss.backward()
-        torch.nn.utils.clip_grad_norm_(list(self.actor.parameters()) + list(self.critic.parameters()), self.max_gradient)
+        torch.nn.utils.clip_grad_norm_(self.actor.parameters(), self.max_gradient)
+        torch.nn.utils.clip_grad_norm_(self.critic.parameters(), self.max_gradient)
         self.optimizer.step()
 
         self.update_count += 1

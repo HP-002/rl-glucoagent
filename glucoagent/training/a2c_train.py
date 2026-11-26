@@ -161,6 +161,7 @@ def train_a2c(cfg, agent=None, log_history=True, verbose=True):
 
             rollout.push(states, actions, step_rewards, next_states, terminated_flags, done_flags)
 
+        agent.progress = done_episodes / n_episodes
         last_loss, last_entropy = agent.optimize_model(rollout.get())
         rollout.reset()
         for slot in slots:
