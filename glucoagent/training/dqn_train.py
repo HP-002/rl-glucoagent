@@ -57,7 +57,8 @@ def build_agent(cfg):
                 optimizer=agent_cfg["optimizer"],
                 loss=agent_cfg["loss"],
                 agent_seed=seed,
-                buffer_seed=seed)
+                buffer_seed=seed,
+                is_double=agent_cfg.get("is_double", False))
     return agent
 
 
