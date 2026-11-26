@@ -25,8 +25,10 @@ class DQN:
                  optimizer="adam",
                  loss="huber",
                  agent_seed=42,
-                 buffer_seed=42):
+                 buffer_seed=42,
+                 is_double=False):
         # Hyperparameters
+        self.is_double= is_double
         self.gamma= gamma
         self.epsilon_initial= epsilon_initial
         self.epsilon_min= epsilon_min
@@ -143,7 +145,12 @@ class DQN:
         q_values = self.policy_net(states).gather(1, actions.unsqueeze(1)).squeeze(1)
 
         with torch.no_grad():
-            next_q_values = self.target_net(next_states).max(1).values
+            if self.is_double:
+                # Double DQN
+                next_actions = self.policy_net(next_states).argmax(1, keepdim=True)
+                next_q_values = self.target_net(next_states).gather(1, next_actions).squeeze(1)
+            else:
+                next_q_values = self.target_net(next_states).max(1).values
             target_q_values = rewards + self.gamma * next_q_values * (1 - terminated)
 
         # Calculate loss

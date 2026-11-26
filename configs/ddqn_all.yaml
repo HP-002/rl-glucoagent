@@ -1,0 +1,38 @@
+algo: ddqn
+run_name: ddqn_all
+seed: 42
+output_dir: output
+
+env:
+  action_mode: discrete
+  n_days: 7
+  cgm_noise: AR1
+  start_hour: 0
+  start_bg_range: [80, 200]
+  warmup_min: 120
+  train_persona: random
+  eval_persona: auto
+
+agent:
+  hidden_layers: [512, 256, 128]
+  gamma: 0.99
+  epsilon_initial: 1.0
+  epsilon_min: 0.02
+  epsilon_decay_rate: 0.998
+  alpha: 0.0001
+  buffer_size: 25000
+  batch_size: 64
+  max_gradient: 10.0
+  min_replay_size: 10000
+  target_update: 1000
+  optimizer: adam
+  loss: huber
+  is_double: true
+
+training:
+  n_episodes: 3000
+  train_patients: ["adolescent#001", "adolescent#002", "adolescent#003", "adolescent#004", "adolescent#005", "adolescent#006", "adolescent#007", "adolescent#008",
+                   "adult#001", "adult#002", "adult#003", "adult#004", "adult#005", "adult#006", "adult#007", "adult#008",
+                   "child#001", "child#002", "child#003", "child#004", "child#005", "child#006", "child#007", "child#008"]
+  eval_patients: ["adolescent#009", "adolescent#010", "adult#009", "adult#010", "child#009", "child#010"]
+  eval_seed: 42
