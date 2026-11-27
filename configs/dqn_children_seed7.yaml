@@ -1,0 +1,35 @@
+algo: dqn
+run_name: dqn_children_seed7
+seed: 7
+output_dir: output
+
+env:
+  action_mode: discrete
+  n_days: 7
+  cgm_noise: AR1
+  start_hour: 0
+  start_bg_range: [80, 200]
+  warmup_min: 120
+  train_persona: random
+  eval_persona: auto
+
+agent:
+  hidden_layers: [512, 256, 128]
+  gamma: 0.99
+  epsilon_initial: 1.0
+  epsilon_min: 0.02
+  epsilon_decay_rate: 0.998
+  alpha: 0.0001
+  buffer_size: 25000
+  batch_size: 64
+  max_gradient: 10.0
+  min_replay_size: 10000
+  target_update: 1000
+  optimizer: adam
+  loss: huber
+
+training:
+  n_episodes: 3000
+  train_patients: ["child#001", "child#002", "child#003", "child#004", "child#005", "child#006", "child#007", "child#008", "child#009", "child#010"]
+  eval_patients: ["child#001", "child#002", "child#003", "child#004", "child#005", "child#006", "child#007", "child#008", "child#009", "child#010"]
+  eval_seed: 42
