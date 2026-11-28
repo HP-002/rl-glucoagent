@@ -24,7 +24,7 @@ agent:
   batch_size: 64
   max_gradient: 10.0
   min_replay_size: 10000
-  target_update: 1000
+  target_update: 5000
   optimizer: adam
   loss: huber
   is_double: true
